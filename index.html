@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>九宫 · 数独 — 四境挑战</title>
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%230c1326'/%3E%3Cg stroke='%235c7cfa' stroke-width='1.6'%3E%3Cpath d='M11 5v22M21 5v22M5 11h22M5 21h22'/%3E%3C/g%3E%3Ctext x='16' y='20' font-size='9' text-anchor='middle' fill='%23ffc145' font-family='sans-serif' font-weight='bold'%3E9%3C/text%3E%3C/svg%3E">
+</head>
+<body>
+<div class="aurora" aria-hidden="true"></div>
+<div class="grain" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="brand">
+    <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="none" stroke="currentColor" stroke-width="1.6"/>
+      <path d="M11 5v22M21 5v22M5 11h22M5 21h22" stroke="currentColor" stroke-width="1.2" opacity=".7"/>
+      <text x="16" y="20.5" font-size="10" text-anchor="middle" fill="var(--amber)" font-weight="700">9</text>
+    </svg>
+    <div class="brand-text">
+      <h1>九宫 · 数独</h1>
+      <span class="brand-sub">SUDOKU · 四境挑战</span>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <div class="total-wins" title="历史总胜场">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3h12v2h3v3c0 2.8-2.2 5-5 5h-.4A6 6 0 0 1 13 16v2h3v3H8v-3h3v-2a6 6 0 0 1-2.6-3H8c-2.8 0-5-2.2-5-5V5h3V3zm0 4H5v1c0 1.7 1.3 3 3 3V7zm13 0h-1v4c1.7 0 3-1.3 3-3V7h-2z" fill="currentColor"/></svg>
+      <span>总胜场 <b id="totalWins">0</b></span>
+    </div>
+    <button id="soundBtn" class="icon-btn" aria-label="声音开关" title="声音开关">
+      <svg id="soundOnIcon" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a3.5 3.5 0 0 0-2-3.2v6.4a3.5 3.5 0 0 0 2-3.2zm-2-7.6v2.1a5.5 5.5 0 0 1 0 11v2.1a7.5 7.5 0 0 0 0-15.2z" fill="currentColor"/></svg>
+      <svg id="soundOffIcon" viewBox="0 0 24 24" hidden><path d="M4 9v6h4l5 4V5L8 9H4zm14.6 3 2.7-2.7-1.4-1.4-2.7 2.7-2.7-2.7-1.4 1.4 2.7 2.7-2.7 2.7 1.4 1.4 2.7-2.7 2.7 2.7 1.4-1.4-2.7-2.7z" fill="currentColor"/></svg>
+    </button>
+  </div>
+</header>
+
+<main class="layout">
+  <section class="board-side">
+    <div class="diff-tabs" role="tablist" aria-label="难度选择">
+      <button class="diff-tab" data-diff="easy"   role="tab"><span class="d-name">简单</span><span class="d-wins" data-wins="easy">0 胜</span></button>
+      <button class="diff-tab" data-diff="medium" role="tab"><span class="d-name">中等</span><span class="d-wins" data-wins="medium">0 胜</span></button>
+      <button class="diff-tab" data-diff="hard"   role="tab"><span class="d-name">困难</span><span class="d-wins" data-wins="hard">0 胜</span></button>
+      <button class="diff-tab" data-diff="hell"   role="tab"><span class="d-name">地狱</span><span class="d-wins" data-wins="hell">0 胜</span></button>
+    </div>
+
+    <div class="statusbar">
+      <div class="stat"><span class="stat-label">用时</span><span class="stat-value" id="timer">00:00</span></div>
+      <div class="stat"><span class="stat-label">错误</span><span class="stat-value" id="mistakes">0</span></div>
+      <div class="stat"><span class="stat-label">进度</span><span class="stat-value" id="progress">0/81</span></div>
+      <button id="pauseBtn" class="icon-btn small" aria-label="暂停" title="暂停 / 继续">
+        <svg id="pauseIcon" viewBox="0 0 24 24"><path d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg>
+        <svg id="playIcon" viewBox="0 0 24 24" hidden><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+      </button>
+    </div>
+
+    <div class="board-wrap">
+      <div id="board" class="board" role="grid" aria-label="数独棋盘"></div>
+      <div id="boardOverlay" class="board-overlay" hidden>
+        <div class="overlay-inner">
+          <div class="spinner" id="overlaySpinner"></div>
+          <div class="overlay-title" id="overlayTitle">正在生成谜题…</div>
+          <div class="overlay-sub" id="overlaySub">保证唯一解</div>
+          <button id="resumeBtn" class="btn primary" hidden>继续对局</button>
+        </div>
+      </div>
+    </div>
+    <p class="keyboard-hint">键盘：方向键移动 · 1–9 填数 · Backspace 擦除 · N 笔记 · H 提示 · P 暂停</p>
+  </section>
+
+  <aside class="panel">
+    <div class="panel-card hint-card">
+      <div class="hint-head">
+        <span class="card-title">灵感提示</span>
+        <div class="hint-dots" id="hintDots" aria-label="剩余提示次数"></div>
+      </div>
+      <button id="hintBtn" class="btn hint">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2a7 7 0 0 0-4 12.7c.6.5 1 1.4 1 2.3h6c0-.9.4-1.8 1-2.3A7 7 0 0 0 12 2zm-3 16h6v1a2 2 0 0 1-2 2h-2a2 2 0 0 1-2-2v-1z" fill="currentColor"/></svg>
+        <span id="hintBtnText">使用提示（剩 5 次）</span>
+      </button>
+      <p class="hint-note">优先补全当前选中格；未选中时随机揭示一格。</p>
+    </div>
+
+    <div class="panel-card">
+      <div class="numpad" id="numpad"></div>
+      <div class="action-row">
+        <button id="notesBtn" class="btn tool" aria-pressed="false" title="笔记模式 (N)">
+          <svg viewBox="0 0 24 24"><path d="M4 20h4l10.5-10.5a2.1 2.1 0 0 0-3-3L5 17v3zm13.6-13.6 1-1a1 1 0 0 1 1.4 0l1.6 1.6a1 1 0 0 1 0 1.4l-1 1-3-3z" fill="currentColor"/></svg>
+          <span>笔记</span><em id="notesState">关</em>
+        </button>
+        <button id="undoBtn" class="btn tool" title="撤销 (Ctrl+Z)">
+          <svg viewBox="0 0 24 24"><path d="M12.5 8c-2.6 0-5 1-6.9 2.6L2 7v9h9l-3.6-3.6A8 8 0 0 1 20 16l2.4-.8A10.5 10.5 0 0 0 12.5 8z" fill="currentColor"/></svg>
+          <span>撤销</span>
+        </button>
+        <button id="eraseBtn" class="btn tool" title="擦除 (Backspace)">
+          <svg viewBox="0 0 24 24"><path d="M16.2 3.8a2 2 0 0 1 2.8 0l3.2 3.2a2 2 0 0 1 0 2.8L13 19H21v2H9.8l-6-6a2 2 0 0 1 0-2.8L13.4 3.8h2.8zM8.6 17.6 15 11.2l-4.2-4.2-6.4 6.4 4.2 4.2z" fill="currentColor"/></svg>
+          <span>擦除</span>
+        </button>
+      </div>
+      <button id="newGameBtn" class="btn primary wide">
+        <svg viewBox="0 0 24 24"><path d="M12 4V1L7 6l5 5V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-9z" fill="currentColor"/></svg>
+        <span>新开一局</span>
+      </button>
+    </div>
+
+    <div class="panel-card records-card">
+      <div class="records-head">
+        <span class="card-title">胜场记录</span>
+        <button id="resetRecordsBtn" class="link-btn" title="清空全部胜场记录">清零</button>
+      </div>
+      <table class="records-table">
+        <thead><tr><th>难度</th><th>胜场</th><th>最佳用时</th></tr></thead>
+        <tbody id="recordsBody"></tbody>
+      </table>
+    </div>
+  </aside>
+</main>
+
+<footer class="foot">每一局都由算法现场生成 · 唯一解保证 · 记录保存在本机浏览器</footer>
+
+<div id="toast" class="toast" role="status" hidden></div>
+
+<div id="modalMask" class="modal-mask" hidden>
+  <div class="modal" id="winModal" hidden>
+    <div class="win-glow" aria-hidden="true"></div>
+    <div class="win-badge">胜</div>
+    <h2 class="win-title">破解成功！</h2>
+    <p class="win-sub" id="winSub"></p>
+    <div class="win-stats">
+      <div><span>难度</span><b id="winDiff"></b></div>
+      <div><span>用时</span><b id="winTime"></b></div>
+      <div><span>提示</span><b id="winHints"></b></div>
+      <div><span>错误</span><b id="winMistakes"></b></div>
+    </div>
+    <div id="newRecordTag" class="new-record" hidden>★ 新纪录！该难度最佳用时已刷新</div>
+    <div class="modal-actions">
+      <button id="winAgainBtn" class="btn primary">再来一局</button>
+      <button id="winNextBtn" class="btn ghost">挑战更高难度</button>
+    </div>
+  </div>
+  <div class="modal confirm" id="confirmModal" hidden>
+    <h2 id="confirmTitle">开始新对局？</h2>
+    <p id="confirmText">当前对局进度将被放弃。</p>
+    <div class="modal-actions">
+      <button id="confirmYes" class="btn primary">确定</button>
+      <button id="confirmNo" class="btn ghost">取消</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti" class="confetti" aria-hidden="true"></canvas>
+
+<script src="core.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
