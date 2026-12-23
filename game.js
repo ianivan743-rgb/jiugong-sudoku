@@ -177,15 +177,19 @@
       btn.classList.toggle('done', n >= 9);
       btn.classList.toggle('notes-mode', S.notesMode);
     }
-    const dots = $('hintDots');
-    dots.innerHTML = '';
-    for (let k = 0; k < HINTS_MAX; k++) {
-      const i = document.createElement('i');
-      if (k >= S.hintsLeft) i.classList.add('used');
-      dots.appendChild(i);
+    for (const dotsId of ['hintDots', 'hintDotsMobile']) {
+      const dots = $(dotsId);
+      dots.innerHTML = '';
+      for (let k = 0; k < HINTS_MAX; k++) {
+        const i = document.createElement('i');
+        if (k >= S.hintsLeft) i.classList.add('used');
+        dots.appendChild(i);
+      }
     }
     $('hintBtnText').textContent = S.hintsLeft > 0 ? `使用提示（剩 ${S.hintsLeft} 次）` : '提示已用完';
     $('hintBtn').disabled = S.hintsLeft <= 0 || S.finished;
+    $('hintCountMobile').textContent = S.hintsLeft;
+    $('hintBtnMobile').disabled = S.hintsLeft <= 0 || S.finished;
     $('notesBtn').classList.toggle('on', S.notesMode);
     $('notesBtn').setAttribute('aria-pressed', S.notesMode);
     $('notesState').textContent = S.notesMode ? '开' : '关';
@@ -556,6 +560,7 @@
     }));
 
   $('hintBtn').addEventListener('click', useHint);
+  $('hintBtnMobile').addEventListener('click', useHint);
   $('eraseBtn').addEventListener('click', eraseCell);
   $('undoBtn').addEventListener('click', undo);
   $('notesBtn').addEventListener('click', toggleNotes);
