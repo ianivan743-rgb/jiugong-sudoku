@@ -60,8 +60,14 @@
       <div id="boardOverlay" class="board-overlay" hidden>
         <div class="overlay-inner">
           <div class="spinner" id="overlaySpinner"></div>
+          <div class="overlay-kicker" id="overlayKicker" hidden></div>
           <div class="overlay-title" id="overlayTitle">正在生成谜题…</div>
           <div class="overlay-sub" id="overlaySub">保证唯一解</div>
+          <button id="startBtn" class="btn start-btn" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>
+            <span>开始游戏</span>
+          </button>
+          <div class="overlay-hint" id="overlayHint" hidden></div>
           <button id="resumeBtn" class="btn primary" hidden>继续对局</button>
         </div>
       </div>

@@ -12,6 +12,7 @@
   const SAVE_KEY = 'sudoku.save.v1';
   const REC_KEY = 'sudoku.records.v1';
   const SND_KEY = 'sudoku.sound.v1';
+  const PREF_KEY = 'sudoku.pref.v1';
 
   // ---------- 存档 ----------
   function loadJSON(key, fallback) {
@@ -76,6 +77,7 @@
       seconds: 0,
       selected: -1,
       notesMode: false,
+      started: false,
       finished: false,
       paused: false,
       history: [],
@@ -83,7 +85,7 @@
   }
 
   function saveGame() {
-    if (!S) return;
+    if (!S || !S.started) return;
     if (S.finished) { localStorage.removeItem(SAVE_KEY); return; }
     localStorage.setItem(SAVE_KEY, JSON.stringify({
       diff: S.diff, puzzle: S.puzzle, solution: S.solution, board: S.board,
@@ -176,6 +178,7 @@
       btn.querySelector('small').textContent = Math.max(0, 9 - n);
       btn.classList.toggle('done', n >= 9);
       btn.classList.toggle('notes-mode', S.notesMode);
+      btn.disabled = !S.started || S.finished;
     }
     for (const dotsId of ['hintDots', 'hintDotsMobile']) {
       const dots = $(dotsId);
@@ -186,14 +189,18 @@
         dots.appendChild(i);
       }
     }
+    const locked = !S.started || S.finished;
     $('hintBtnText').textContent = S.hintsLeft > 0 ? `使用提示（剩 ${S.hintsLeft} 次）` : '提示已用完';
-    $('hintBtn').disabled = S.hintsLeft <= 0 || S.finished;
+    $('hintBtn').disabled = locked || S.hintsLeft <= 0;
     $('hintCountMobile').textContent = S.hintsLeft;
-    $('hintBtnMobile').disabled = S.hintsLeft <= 0 || S.finished;
+    $('hintBtnMobile').disabled = locked || S.hintsLeft <= 0;
     $('notesBtn').classList.toggle('on', S.notesMode);
     $('notesBtn').setAttribute('aria-pressed', S.notesMode);
+    $('notesBtn').disabled = locked;
     $('notesState').textContent = S.notesMode ? '开' : '关';
-    $('undoBtn').disabled = S.history.length === 0 || S.finished;
+    $('eraseBtn').disabled = locked;
+    $('pauseBtn').disabled = locked;
+    $('undoBtn').disabled = locked || S.history.length === 0;
   }
 
   function renderRecords() {
@@ -228,11 +235,16 @@
   }
 
   // ---------- 遮罩 / 弹窗 / Toast ----------
-  function showOverlay(title, sub, { spinner = false, resume = false } = {}) {
+  function showOverlay(title, sub, { spinner = false, resume = false, start = false, kicker = '', hint = '' } = {}) {
     $('overlayTitle').textContent = title;
     $('overlaySub').textContent = sub;
     $('overlaySpinner').hidden = !spinner;
     $('resumeBtn').hidden = !resume;
+    $('startBtn').hidden = !start;
+    $('overlayKicker').hidden = !kicker;
+    $('overlayKicker').textContent = kicker;
+    $('overlayHint').hidden = !hint;
+    $('overlayHint').textContent = hint;
     $('boardOverlay').hidden = false;
   }
   function hideOverlay() { $('boardOverlay').hidden = true; }
@@ -279,7 +291,7 @@
 
   // ---------- 对局流程 ----------
   function inProgress() {
-    if (!S || S.finished) return false;
+    if (!S || S.finished || !S.started) return false;
     return S.history.length > 0 || S.seconds > 15 || S.hintsLeft < HINTS_MAX;
   }
 
@@ -294,21 +306,37 @@
   function startGame(diff) {
     closeModals();
     stopTimer();
+    if (S && S.started && !S.finished) localStorage.removeItem(SAVE_KEY);
+    localStorage.setItem(PREF_KEY, JSON.stringify(diff));
+    $('pauseIcon').hidden = false;
+    $('playIcon').hidden = true;
     showOverlay('正在生成谜题…', `难度「${DIFFS[diff].name}」· 保证唯一解`, { spinner: true });
     setTimeout(() => {
       const gen = SudokuCore.generate(DIFFS[diff].clues);
       S = freshState(diff, gen);
-      const firstEmpty = S.board.findIndex(v => v === 0);
-      S.selected = firstEmpty;
+      S.selected = S.board.findIndex(v => v === 0);
       boardEl.classList.remove('deal');
       void boardEl.offsetWidth;
       boardEl.classList.add('deal');
-      hideOverlay();
       renderAll();
-      saveGame();
-      startTimer();
+      const d = DIFFS[diff];
+      $('boardOverlay').dataset.diff = diff;
+      showOverlay(d.name, `${d.clues} 个已知数 · 唯一解 · 提示 5 次`, {
+        start: true, kicker: '难度已就绪', hint: '按 Enter 同样可开始',
+      });
       Sound.click();
     }, 40);
+  }
+
+  function beginGame() {
+    if (!S || S.started || S.finished) return;
+    S.started = true;
+    hideOverlay();
+    renderAll();
+    startTimer();
+    saveGame();
+    Sound.place();
+    if (S.selected >= 0) cells[S.selected].el.focus({ preventScroll: true });
   }
 
   function resumeSaved(saved) {
@@ -317,6 +345,7 @@
     Object.assign(S, {
       board: saved.board, notes: saved.notes, hinted: saved.hinted,
       hintsLeft: saved.hintsLeft, mistakes: saved.mistakes, seconds: saved.seconds,
+      started: true,
     });
     S.selected = S.board.findIndex(v => v === 0);
     renderAll();
@@ -326,7 +355,7 @@
 
   // ---------- 交互 ----------
   function selectCell(i) {
-    if (!S || S.finished || S.paused || modalOpen()) return;
+    if (!S || !S.started || S.finished || S.paused || modalOpen()) return;
     if (S.selected !== i) Sound.tap();
     S.selected = i;
     renderBoard();
@@ -357,7 +386,7 @@
   }
 
   function placeNumber(d) {
-    if (!S || S.finished || S.paused || modalOpen()) return;
+    if (!S || !S.started || S.finished || S.paused || modalOpen()) return;
     const i = S.selected;
     if (i < 0) { toast('先点击选择一个格子'); return; }
     if (S.puzzle[i] !== 0 || S.hinted[i]) { shakeCell(i); Sound.tap(); return; }
@@ -390,7 +419,7 @@
   }
 
   function eraseCell() {
-    if (!S || S.finished || S.paused || modalOpen()) return;
+    if (!S || !S.started || S.finished || S.paused || modalOpen()) return;
     const i = S.selected;
     if (i < 0) return;
     if (S.puzzle[i] !== 0 || S.hinted[i]) { shakeCell(i); return; }
@@ -403,7 +432,7 @@
   }
 
   function undo() {
-    if (!S || S.finished || S.paused || modalOpen()) return;
+    if (!S || !S.started || S.finished || S.paused || modalOpen()) return;
     const h = S.history.pop();
     if (!h) { toast('没有可撤销的操作'); return; }
     S.board[h.i] = h.prev;
@@ -415,7 +444,7 @@
   }
 
   function toggleNotes() {
-    if (!S || S.finished) return;
+    if (!S || !S.started || S.finished) return;
     S.notesMode = !S.notesMode;
     Sound.click();
     renderStatus();
@@ -423,7 +452,7 @@
   }
 
   function useHint() {
-    if (!S || S.finished || S.paused || modalOpen()) return;
+    if (!S || !S.started || S.finished || S.paused || modalOpen()) return;
     if (S.hintsLeft <= 0) { toast('本局 5 次提示已用完'); return; }
     let target = -1;
     const sel = S.selected;
@@ -449,7 +478,7 @@
   }
 
   function togglePause() {
-    if (!S || S.finished || modalOpen()) return;
+    if (!S || !S.started || S.finished || modalOpen()) return;
     S.paused = !S.paused;
     $('pauseIcon').hidden = S.paused;
     $('playIcon').hidden = !S.paused;
@@ -555,12 +584,13 @@
   // ---------- 事件绑定 ----------
   document.querySelectorAll('.diff-tab').forEach(t =>
     t.addEventListener('click', () => {
-      if (S && t.dataset.diff === S.diff && !S.finished) { toast('当前已在该难度对局中'); return; }
+      if (S && t.dataset.diff === S.diff && !S.finished) { toast('当前已选择该难度'); return; }
       requestNewGame(t.dataset.diff);
     }));
 
   $('hintBtn').addEventListener('click', useHint);
   $('hintBtnMobile').addEventListener('click', useHint);
+  $('startBtn').addEventListener('click', beginGame);
   $('eraseBtn').addEventListener('click', eraseCell);
   $('undoBtn').addEventListener('click', undo);
   $('notesBtn').addEventListener('click', toggleNotes);
@@ -605,6 +635,10 @@
     }
     if (!S) return;
     const k = e.key;
+    if (!S.started) {
+      if (k === 'Enter' || k === ' ') { beginGame(); e.preventDefault(); }
+      return;
+    }
     if (k >= '1' && k <= '9') { placeNumber(+k); e.preventDefault(); return; }
     if (k === 'Backspace' || k === 'Delete' || k === '0') { eraseCell(); e.preventDefault(); return; }
     if (k === 'n' || k === 'N') { toggleNotes(); return; }
@@ -636,6 +670,7 @@
   if (saved && DIFFS[saved.diff] && Array.isArray(saved.board) && saved.board.length === 81) {
     resumeSaved(saved);
   } else {
-    startGame('easy');
+    const pref = loadJSON(PREF_KEY, 'easy');
+    startGame(DIFFS[pref] ? pref : 'easy');
   }
 })();

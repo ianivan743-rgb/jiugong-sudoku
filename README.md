@@ -7,6 +7,7 @@ A polished, dependency-free Sudoku web game with four difficulty tiers, limited 
 ## Features
 
 - **Four difficulty tiers** — Easy, Medium, Hard, and Hell, each with its own win count and best time.
+- **Press-to-start flow** — picking a difficulty prepares the puzzle behind a start screen in the board area; the game and the clock only begin when you press **Start Game**.
 - **Unique-solution generator** — puzzles are created at runtime by a randomized backtracking solver, then reduced while a solution-counting solver verifies uniqueness.
 - **5 hints per game** — a hint fills the selected cell (or a random unsolved cell) with the correct digit. Remaining hints are shown as glowing dots.
 - **Win records** — wins and best times per difficulty are stored in the browser, with a total-win counter and a "new record" celebration.
@@ -34,6 +35,7 @@ The generator retries removal passes (up to 12 attempts) to reach the target clu
 
 ### Mouse / Touch
 
+- Pick a difficulty tab, then press **Start Game** in the board area to begin and start the clock.
 - Tap a cell to select it, then tap a number-pad key to place a digit.
 - Tap the same digit again to clear the cell.
 - Action row: **Hint**, **Notes**, **Undo**, **Erase**.
@@ -43,6 +45,7 @@ The generator retries removal passes (up to 12 attempts) to reach the target clu
 
 | Key                  | Action                          |
 | -------------------- | ------------------------------- |
+| `Enter` / `Space`    | Start game from the start screen |
 | `1`–`9`              | Place digit in the selected cell |
 | `Arrow keys`         | Move selection (wraps around)    |
 | `Backspace` / `Delete` / `0` | Erase cell / notes       |
